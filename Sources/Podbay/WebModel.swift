@@ -160,7 +160,7 @@ final class WebModel: NSObject, ObservableObject {
             WKWebsiteDataTypeServiceWorkerRegistrations,
         ]
         webView.configuration.websiteDataStore.removeData(ofTypes: types, modifiedSince: .distantPast) { [weak self] in
-            MainActor.assumeIsolated { self?.webView.load(request) }
+            MainActor.assumeIsolated { _ = self?.webView.load(request) }
         }
     }
 
