@@ -111,6 +111,19 @@ jobs:
       - name: Check injected JavaScript
         run: python3 scripts/check-js.py Sources
 
+      # Podbay's own icon from podbay.fm becomes the app icon (and the launch-screen
+      # image). If the site can't be reached, the committed icon is used.
+      - name: Fetch Podbay icon
+        run: python3 scripts/fetch-site-icon.py https://podbay.fm/ Sources/Podbay/Resources/AppIcon.png
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-reference
+          path: |
+            site/
+            Sources/Podbay/Resources/AppIcon.png
+          if-no-files-found: ignore
+
       # Version and build number. The version is CFBundleShortVersionString in the
       # Info.plist (change it by hand). The build number is how many commits in a row
       # (counting this one) have that version: the first build of a new version is 1,

@@ -1,9 +1,12 @@
 version: 1
-bundleID: com.example.MyApp
+bundleID: com.hotwheelz3000.Podbay
 # The SwiftPM product used as the app. Also names the built .app/.ipa.
 # Change it with ./rename-app.sh rather than by hand.
-product: MyApp
+product: Podbay
 # Merged into the generated Info.plist. CFBundleShortVersionString here is the
 # app's version (change it by hand for a new version); the Build IPA workflow
 # sets CFBundleVersion to the build number automatically.
-infoPath: MyApp-Info.plist
+infoPath: Podbay-Info.plist
+# App icon (1024x1024 PNG). The Build IPA workflow replaces it with Podbay's own
+# icon from podbay.fm when the site can be reached; the committed file is the fallback.
+iconPath: Sources/Podbay/Resources/AppIcon.png

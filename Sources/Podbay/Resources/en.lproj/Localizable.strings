@@ -1,0 +1,8 @@
+/* Text shown in the app. Add a line here, build, and use it as L10n.<camelCaseKey>. */
+"tab_home" = "Home";
+"tab_search" = "Search";
+"tab_back" = "Back";
+"tab_forward" = "Forward";
+"tab_more" = "More";
+"offline_title" = "Can't reach Podbay";
+"offline_retry" = "Try Again";
