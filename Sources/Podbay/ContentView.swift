@@ -4,6 +4,7 @@ import WebKit
 
 struct ContentView: View {
     @StateObject private var model = WebModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -32,6 +33,13 @@ struct ContentView: View {
         .sheet(item: $model.externalLink) { link in
             SafariView(url: link.url)
                 .ignoresSafeArea()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background: model.didEnterBackground()
+            case .active: model.didBecomeActive()
+            default: break
+            }
         }
         .task {
             // Never leave the launch screen up if the first page is slow.

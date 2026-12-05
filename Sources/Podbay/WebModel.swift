@@ -24,6 +24,9 @@ final class WebModel: NSObject, ObservableObject {
 
     let webView: WKWebView
     private var observations: [NSKeyValueObservation] = []
+    private var isPlaying = false
+    private var wentToBackground = false
+    private static let lastBuildKey = "lastBuild"
 
     var tabs: [NavTab] { siteTabs.isEmpty ? NavTab.fallback : siteTabs }
     /// The bar holds at most 5 buttons: up to 3 tabs plus Back and Forward.
@@ -50,6 +53,7 @@ final class WebModel: NSObject, ObservableObject {
 
         let content = WKUserContentController()
         content.addUserScript(WKUserScript(source: InjectedScripts.appFeel, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.addUserScript(WKUserScript(source: InjectedScripts.keepPosition, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: InjectedScripts.navBridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController = content
 
@@ -86,7 +90,7 @@ final class WebModel: NSObject, ObservableObject {
             },
         ]
 
-        webView.load(URLRequest(url: startURL()))
+        loadFresh(startURL())
     }
 
     // MARK: - Actions
@@ -118,11 +122,47 @@ final class WebModel: NSObject, ObservableObject {
         if webView.url != nil {
             webView.reload()
         } else {
-            webView.load(URLRequest(url: startURL()))
+            loadFresh(startURL())
         }
     }
 
     func finishLaunchIfNeeded() { hasLoaded = true }
+
+    /// Leaving the app: remember it, so coming back can refresh the page.
+    func didEnterBackground() { wentToBackground = true }
+
+    /// Coming back: refresh the page from the network, unless an episode is playing
+    /// (a refresh would cut it off).
+    func didBecomeActive() {
+        guard wentToBackground else { return }
+        wentToBackground = false
+        guard !isPlaying, hasLoaded else { return }
+        loadError = nil
+        webView.reloadFromOrigin()
+    }
+
+    /// Loads a page from the network rather than the cache. After an app update, also
+    /// clears the site's cached files (not your sign-in or settings) so it starts clean.
+    private func loadFresh(_ url: URL) {
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + "-" + build
+        guard UserDefaults.standard.string(forKey: Self.lastBuildKey) != version else {
+            webView.load(request)
+            return
+        }
+        UserDefaults.standard.set(version, forKey: Self.lastBuildKey)
+        let types: Set<String> = [
+            WKWebsiteDataTypeDiskCache,
+            WKWebsiteDataTypeMemoryCache,
+            WKWebsiteDataTypeFetchCache,
+            WKWebsiteDataTypeOfflineWebApplicationCache,
+            WKWebsiteDataTypeServiceWorkerRegistrations,
+        ]
+        webView.configuration.websiteDataStore.removeData(ofTypes: types, modifiedSince: .distantPast) { [weak self] in
+            MainActor.assumeIsolated { self?.webView.load(request) }
+        }
+    }
 
     // MARK: - State
 
@@ -153,6 +193,8 @@ final class WebModel: NSObject, ObservableObject {
                 return NavTab(title: title, path: path)
             }
             if !tabs.isEmpty, tabs != siteTabs { siteTabs = tabs }
+        case "playing":
+            isPlaying = (message["value"] as? Bool) ?? false
         case "color":
             if let value = message["value"] as? String, let color = Self.parseCSSColor(value), color != pageColor {
                 pageColor = color
@@ -207,6 +249,11 @@ extension WebModel: WKNavigationDelegate {
             return .cancel
         }
         return .allow
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        // A new page has no player running yet; the page says when one starts.
+        isPlaying = false
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

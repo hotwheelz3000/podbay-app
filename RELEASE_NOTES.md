@@ -1,1 +1,3 @@
-Tabs no longer reload the page, so a playing episode keeps going (and doesn't restart) when you move around the app.
+- Episodes no longer restart from the beginning when the page reloads: the app puts them back where you were.
+- Coming back to the app refreshes the page (skipped while an episode is playing).
+- After an app update, the site's cached files are cleared so the new build loads fresh.
