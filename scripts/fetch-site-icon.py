@@ -55,6 +55,28 @@ def pixel_width(path):
     return 0
 
 
+def pixel_height(path):
+    out = subprocess.run(["sips", "-g", "pixelHeight", path], capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        if "pixelHeight" in line:
+            return int(line.split()[-1])
+    return 0
+
+
+def print_nav(page):
+    """Log the page's header/nav markup, to check what the app's tab bar will pick up."""
+    import re
+    text = page.decode("utf-8", "replace")
+    for tag in ("header", "nav"):
+        for match in re.finditer(rf"<{tag}\b.*?</{tag}>", text, re.S | re.I):
+            print(f"--- <{tag}> ---")
+            print(match.group(0)[:3000])
+    links = re.findall(r'<a\b[^>]*href="(/[^"]*)"[^>]*>(.*?)</a>', text, re.S | re.I)
+    print("--- first links ---")
+    for href, inner in links[:40]:
+        print(href, "|", re.sub(r"<[^>]+>", " ", inner).strip()[:60])
+
+
 def main():
     candidates = []
     try:
@@ -62,6 +84,7 @@ def main():
         os.makedirs("site", exist_ok=True)
         with open("site/index.html", "wb") as f:
             f.write(page)
+        print_nav(page)
         parser = Links()
         parser.feed(page.decode("utf-8", "replace"))
         candidates += [urllib.parse.urljoin(SITE, h) for h in parser.icons]
@@ -93,6 +116,10 @@ def main():
             continue
         width = pixel_width(png)
         print(f"{url}: {width}px")
+        # The favicon set is square; skip logos and maskable (padded) versions.
+        name = url.lower()
+        if width != pixel_height(png) or "logo" in name or "maskable" in name:
+            continue
         if width > best_width:
             best, best_width = png, width
 

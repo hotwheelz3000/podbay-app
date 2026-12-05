@@ -32,7 +32,10 @@ final class WebModel: NSObject, ObservableObject {
 
     var isDarkPage: Bool? {
         guard let color = pageColor else { return nil }
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         return (0.299 * red + 0.587 * green + 0.114 * blue) < 0.5
     }
@@ -197,7 +200,7 @@ extension WebModel: WKNavigationDelegate {
         if ["about", "blob", "data", "javascript"].contains(scheme) { return .allow }
         if scheme != "http" && scheme != "https" {
             // podcasts:, mailto:, itms-apps: and the like go to the app that handles them.
-            UIApplication.shared.open(url)
+            _ = await UIApplication.shared.open(url, options: [:])
             return .cancel
         }
         // New-window links are handled in createWebViewWith below.
