@@ -100,7 +100,8 @@ final class WebModel: NSObject, ObservableObject {
             webView.evaluateJavaScript(InjectedScripts.focusSearch(fallbackPath: tab.path), completionHandler: nil)
             return
         }
-        load(path: tab.path)
+        // Not a page load: that would stop and restart the episode that's playing.
+        webView.evaluateJavaScript(InjectedScripts.navigate(to: tab.path), completionHandler: nil)
     }
 
     func isSelected(_ tab: NavTab) -> Bool {
@@ -124,11 +125,6 @@ final class WebModel: NSObject, ObservableObject {
     func finishLaunchIfNeeded() { hasLoaded = true }
 
     // MARK: - State
-
-    private func load(path: String) {
-        guard let url = URL(string: path, relativeTo: Self.home)?.absoluteURL else { return }
-        webView.load(URLRequest(url: url))
-    }
 
     private func startURL() -> URL {
         if let saved = UserDefaults.standard.string(forKey: Self.lastURLKey),

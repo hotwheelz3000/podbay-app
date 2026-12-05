@@ -1,1 +1,1 @@
-First build of Podbay: a native tab bar from the site's own nav links plus Back and Forward, no pull-to-refresh or zoom, swipe back, background audio with lock-screen controls, and it reopens where you left off.
+Tabs no longer reload the page, so a playing episode keeps going (and doesn't restart) when you move around the app.

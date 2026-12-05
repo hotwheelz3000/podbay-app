@@ -4,7 +4,7 @@ An unofficial iPhone app for [podbay.fm](https://podbay.fm). It isn't made by or
 
 The app shows the Podbay site, set up to feel like a real app:
 
-- **Native tab bar** at the bottom. It uses the links from Podbay's own nav bar (that bar is hidden in the app), plus **Back** and **Forward**. If there are more than 3 links, the extras are under **More**. Tapping the tab you're already on scrolls to the top.
+- **Native tab bar** at the bottom. Tabs change pages the way the site does, so an episode keeps playing. It uses the links from Podbay's own nav bar (that bar is hidden in the app), plus **Back** and **Forward**. If there are more than 3 links, the extras are under **More**. Tapping the tab you're already on scrolls to the top.
 - **No pull-to-refresh, no bounce, no pinch-zoom,** no text selection (except in text fields), no long-press link previews.
 - **Swipe from the left edge** to go back.
 - **Keeps playing** in the background and with the screen locked, with lock-screen controls.

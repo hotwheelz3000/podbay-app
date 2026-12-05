@@ -119,15 +119,39 @@ enum InjectedScripts {
     })();
     """#
 
-    /// Focuses the site's search box, or opens the search page when there isn't one.
-    static func focusSearch(fallbackPath: String) -> String {
-        let path = fallbackPath.replacingOccurrences(of: "'", with: "")
+    /// Opens a Podbay page the way the site itself does: by clicking the site's own
+    /// (hidden) link for it, so the page changes without reloading and the player keeps
+    /// going. Only when the page has no such link does it load the page outright.
+    static func navigate(to path: String) -> String {
+        let safe = path.replacingOccurrences(of: "\\", with: "").replacingOccurrences(of: "'", with: "")
         return #"""
         (function () {
+          const want = new URL('\#(safe)', location.href);
+          const key = want.pathname + want.search;
+          for (const a of document.querySelectorAll('a[href]')) {
+            let url;
+            try { url = new URL(a.getAttribute('href'), location.href); } catch (e) { continue; }
+            if (url.origin === location.origin && url.pathname + url.search === key) {
+              a.click();
+              return;
+            }
+          }
+          location.href = want.href;
+        })();
+        """#
+    }
+
+    /// Focuses the site's search box, or opens the search page when there isn't one.
+    static func focusSearch(fallbackPath: String) -> String {
+        #"""
+        (function () {
           const input = document.querySelector('input[type="search"], input[name*="search" i], input[placeholder*="search" i], input[aria-label*="search" i]');
-          if (!input) { location.href = '\#(path)'; return; }
-          input.scrollIntoView({ block: 'center' });
-          input.focus();
+          if (input) {
+            input.scrollIntoView({ block: 'center' });
+            input.focus();
+          } else {
+            \#(navigate(to: fallbackPath))
+          }
         })();
         """#
     }
