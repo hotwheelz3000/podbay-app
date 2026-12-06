@@ -192,24 +192,72 @@ enum InjectedScripts {
     })();
     """#
 
-    /// Opens a Podbay page the way the site itself does: by clicking the site's own
-    /// (hidden) link for it, so the page changes without reloading and the player keeps
-    /// going. Only when the page has no such link does it load the page outright.
+    /// Opens a Podbay page the way the site itself does, so the page changes without
+    /// reloading and the player keeps going:
+    /// 1. Podbay's own page switcher (its Next.js router), when the page exposes it.
+    /// 2. Otherwise a click on the site's real link for that page. A hidden link is shown
+    ///    for the click and hidden again, since iPhone ignores clicks on hidden links.
+    /// 3. If the page still hasn't changed shortly after, a normal page load, so a tap
+    ///    never does nothing.
     static func navigate(to path: String) -> String {
         let safe = path.replacingOccurrences(of: "\\", with: "").replacingOccurrences(of: "'", with: "")
         return #"""
         (function () {
           const want = new URL('\#(safe)', location.href);
           const key = want.pathname + want.search;
-          for (const a of document.querySelectorAll('a[href]')) {
-            let url;
-            try { url = new URL(a.getAttribute('href'), location.href); } catch (e) { continue; }
-            if (url.origin === location.origin && url.pathname + url.search === key) {
-              a.click();
-              return;
-            }
+          const here = function () { return location.pathname + location.search; };
+          if (here() === key) return;
+
+          function viaRouter() {
+            try {
+              const router = window.next && window.next.router;
+              if (router && typeof router.push === 'function') {
+                router.push(key);
+                return true;
+              }
+            } catch (e) {}
+            return false;
           }
-          location.href = want.href;
+
+          function viaLink() {
+            for (const a of document.querySelectorAll('a[href]')) {
+              let url;
+              try { url = new URL(a.getAttribute('href'), location.href); } catch (e) { continue; }
+              if (url.origin !== location.origin || url.pathname + url.search !== key) continue;
+              const hidden = [];
+              for (let el = a; el && el !== document.body; el = el.parentElement) {
+                if (el.classList && el.classList.contains('podbay-app-hidden')) {
+                  el.classList.remove('podbay-app-hidden');
+                  hidden.push(el);
+                }
+              }
+              try {
+                a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, button: 0 }));
+              } finally {
+                setTimeout(function () {
+                  hidden.forEach(function (el) { el.classList.add('podbay-app-hidden'); });
+                }, 0);
+              }
+              return true;
+            }
+            return false;
+          }
+
+          // Podbay may fetch the new page's data before its address changes, so a page
+          // change that has started counts; only a tap that started nothing falls back.
+          let started = false;
+          try {
+            const events = window.next && window.next.router && window.next.router.events;
+            if (events && typeof events.on === 'function') {
+              const mark = function () { started = true; events.off('routeChangeStart', mark); };
+              events.on('routeChangeStart', mark);
+            }
+          } catch (e) {}
+          const usedRouter = viaRouter();
+          if (!usedRouter) viaLink();
+          setTimeout(function () {
+            if (here() !== key && !started) location.assign(want.href);
+          }, usedRouter ? 1200 : 2500);
         })();
         """#
     }

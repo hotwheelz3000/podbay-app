@@ -1,2 +1,1 @@
-- Every launch, and every return to the app, starts fresh on Podbay's Home page with the launch screen (skipped while an episode is playing).
-- No longer reopens on the last page you were on.
+- Fixed the Home, Charts and More tabs doing nothing when tapped.
