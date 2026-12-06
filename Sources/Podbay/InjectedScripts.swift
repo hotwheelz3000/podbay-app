@@ -12,7 +12,7 @@ enum InjectedScripts {
       ].join('\n');
 
       function addStyle() {
-        if (document.getElementById('podbay-app-style')) return;
+        if (!document.documentElement || document.getElementById('podbay-app-style')) return;
         const style = document.createElement('style');
         style.id = 'podbay-app-style';
         style.textContent = css;
@@ -20,6 +20,7 @@ enum InjectedScripts {
       }
 
       function lockZoom() {
+        if (!document.documentElement) return;
         const want = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
         let meta = document.querySelector('meta[name="viewport"]');
         if (!meta) {

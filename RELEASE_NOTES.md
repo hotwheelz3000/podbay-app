@@ -1,2 +1,2 @@
-- Episodes keep playing when you leave the app or lock the screen (standard audio mode for web playback).
-- Coming back to the app checks right away whether an episode is playing: if not, it refreshes to Home; if so, it's left alone.
+- Fixed Podbay's time and progress bar freezing while an episode plays (the app no longer switches the audio session on itself at launch; background playback mode is kept).
+- Small fix to the app-feel script so it can't error before the page exists.
