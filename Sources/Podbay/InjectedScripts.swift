@@ -79,6 +79,7 @@ enum InjectedScripts {
       function ready(m) { return m.__podbayRestoredFor === srcOf(m); }
 
       const watched = [];
+      window.__podbayAppMedia = watched;
       let lastSave = 0;
       function watch(m) {
         if (!m || m.__podbayWatched) return;
@@ -276,6 +277,15 @@ enum InjectedScripts {
         })();
         """#
     }
+
+    /// Tells the app whether anything is playing right now (asked when you come back).
+    static let checkPlaying = #"""
+    (function () {
+      const media = Array.from(document.querySelectorAll('audio, video')).concat(window.__podbayAppMedia || []);
+      const playing = media.some(function (m) { return !m.paused && !m.ended; });
+      try { window.webkit.messageHandlers.podbay.postMessage({ type: 'resume-check', value: playing }); } catch (e) {}
+    })();
+    """#
 
     static let scrollToTop = "window.scrollTo({ top: 0, behavior: 'smooth' });"
 }

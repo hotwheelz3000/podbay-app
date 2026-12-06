@@ -1,1 +1,2 @@
-- Fixed the Home, Charts and More tabs doing nothing when tapped.
+- Episodes keep playing when you leave the app or lock the screen (standard audio mode for web playback).
+- Coming back to the app checks right away whether an episode is playing: if not, it refreshes to Home; if so, it's left alone.

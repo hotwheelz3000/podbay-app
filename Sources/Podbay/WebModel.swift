@@ -24,6 +24,7 @@ final class WebModel: NSObject, ObservableObject {
     let webView: WKWebView
     private var observations: [NSKeyValueObservation] = []
     private var isPlaying = false
+    private var awaitingResumeCheck = false
     private var wentToBackground = false
     private static let lastBuildKey = "lastBuild"
 
@@ -130,12 +131,23 @@ final class WebModel: NSObject, ObservableObject {
     /// Leaving the app: remember it, so coming back can refresh the page.
     func didEnterBackground() { wentToBackground = true }
 
-    /// Coming back: show the launch screen and load Home fresh from the network, unless
-    /// an episode is playing (a refresh would cut it off).
+    /// Coming back: ask the page right now whether an episode is playing. If not, show
+    /// the launch screen and load Home fresh; if so, leave it alone. If the page doesn't
+    /// answer quickly (iPhone may have closed it in the background), refresh anyway.
     func didBecomeActive() {
         guard wentToBackground else { return }
         wentToBackground = false
-        guard !isPlaying else { return }
+        awaitingResumeCheck = true
+        webView.evaluateJavaScript(InjectedScripts.checkPlaying, completionHandler: nil)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let self, self.awaitingResumeCheck else { return }
+            self.awaitingResumeCheck = false
+            self.refreshToHome()
+        }
+    }
+
+    private func refreshToHome() {
         loadError = nil
         hasLoaded = false
         loadFresh(startURL())
@@ -192,6 +204,11 @@ final class WebModel: NSObject, ObservableObject {
                 return NavTab(title: title, path: path)
             }
             if !tabs.isEmpty, tabs != siteTabs { siteTabs = tabs }
+        case "resume-check":
+            guard awaitingResumeCheck else { return }
+            awaitingResumeCheck = false
+            isPlaying = (message["value"] as? Bool) ?? false
+            if !isPlaying { refreshToHome() }
         case "playing":
             isPlaying = (message["value"] as? Bool) ?? false
         case "color":
