@@ -5,7 +5,7 @@ name: Build IPA
 # artifact. Dependabot branches don't build (they open PRs instead).
 on:
   push:
-    branches: ['**', '!dependabot/**']
+    branches: ['**', '!dependabot/**', '!probe']
   workflow_dispatch:
 
 permissions:

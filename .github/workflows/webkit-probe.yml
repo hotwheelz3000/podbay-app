@@ -1,0 +1,24 @@
+name: WebKit probe
+
+# Test-only: plays a Podbay episode in WebKit with the app's scripts to see which one
+# stops Podbay's time display from moving. Runs on pushes to the probe branch.
+on:
+  push:
+    branches: [probe]
+
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright WebKit
+        run: |
+          npm init -y > /dev/null
+          npm install playwright@1 > /dev/null
+          npx playwright install webkit
+      - run: python3 probe/extract.py
+      - run: node probe/probe.mjs
