@@ -8,7 +8,7 @@ The app shows the Podbay site, set up to feel like a real app:
 - **No pull-to-refresh, no bounce, no pinch-zoom,** no text selection (except in text fields), no long-press link previews.
 - **Swipe from the left edge** to go back.
 - **Keeps playing** in the background and with the screen locked, with lock-screen controls.
-- **Reopens where you left off,** and refreshes the page when you come back to the app (not while an episode is playing). After an app update it clears the site's cached files so the new build starts clean.
+- **Starts fresh:** every launch, and every return to the app, shows the launch screen and loads Podbay's Home page fresh from the network. It skips this while an episode is playing, so it never cuts one off. After an app update it also clears the site's cached files so the new build starts clean. Your sign-in and settings are kept.
 - **Episodes don't restart:** the app remembers where the playing episode is, and if a page reload starts it again from 0:00, it jumps back to where you were.
 - **Links to other sites** open in a sheet inside the app.
 - A launch screen with Podbay's icon instead of a white flash, and a "Try Again" screen when you're offline.

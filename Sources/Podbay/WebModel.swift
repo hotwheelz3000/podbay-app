@@ -11,7 +11,6 @@ struct ExternalLink: Identifiable {
 @MainActor
 final class WebModel: NSObject, ObservableObject {
     static let home = URL(string: "https://podbay.fm/") ?? URL(fileURLWithPath: "/")
-    private static let lastURLKey = "lastURL"
 
     @Published private(set) var canGoBack = false
     @Published private(set) var canGoForward = false
@@ -131,14 +130,20 @@ final class WebModel: NSObject, ObservableObject {
     /// Leaving the app: remember it, so coming back can refresh the page.
     func didEnterBackground() { wentToBackground = true }
 
-    /// Coming back: refresh the page from the network, unless an episode is playing
-    /// (a refresh would cut it off).
+    /// Coming back: show the launch screen and load Home fresh from the network, unless
+    /// an episode is playing (a refresh would cut it off).
     func didBecomeActive() {
         guard wentToBackground else { return }
         wentToBackground = false
-        guard !isPlaying, hasLoaded else { return }
+        guard !isPlaying else { return }
         loadError = nil
-        webView.reloadFromOrigin()
+        hasLoaded = false
+        loadFresh(startURL())
+        Task { [weak self] in
+            // Never leave the launch screen up if Home is slow.
+            try? await Task.sleep(for: .seconds(4))
+            self?.finishLaunchIfNeeded()
+        }
     }
 
     /// Loads a page from the network rather than the cache. After an app update, also
@@ -166,20 +171,14 @@ final class WebModel: NSObject, ObservableObject {
 
     // MARK: - State
 
-    private func startURL() -> URL {
-        if let saved = UserDefaults.standard.string(forKey: Self.lastURLKey),
-           let url = URL(string: saved), Self.isPodbay(url) {
-            return url
-        }
-        return Self.home
-    }
+    /// Every launch (and every return to the app) starts on Podbay's Home page.
+    private func startURL() -> URL { Self.home }
 
     private func syncState() {
         canGoBack = webView.canGoBack
         canGoForward = webView.canGoForward
         if let url = webView.url, Self.isPodbay(url) {
             currentPath = url.path.isEmpty ? "/" : url.path
-            UserDefaults.standard.set(url.absoluteString, forKey: Self.lastURLKey)
         }
     }
 

@@ -1,3 +1,2 @@
-- Episodes no longer restart from the beginning when the page reloads: the app puts them back where you were.
-- Coming back to the app refreshes the page (skipped while an episode is playing).
-- After an app update, the site's cached files are cleared so the new build loads fresh.
+- Every launch, and every return to the app, starts fresh on Podbay's Home page with the launch screen (skipped while an episode is playing).
+- No longer reopens on the last page you were on.
