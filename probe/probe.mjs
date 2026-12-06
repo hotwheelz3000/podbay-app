@@ -8,9 +8,7 @@ const js = n => fs.readFileSync(`probe/js/${n}.js`, 'utf8');
 const bridge = `window.webkit = { messageHandlers: { podbay: { postMessage: function (m) { console.log('MSG ' + JSON.stringify(m)); } } } };`;
 const scenarios = {
   none: [],
-  appFeel: ['appFeel'],
   keepPosition: ['keepPosition'],
-  navBridge: ['navBridge'],
   all: ['appFeel', 'keepPosition', 'navBridge'],
 };
 
@@ -45,15 +43,24 @@ for (const [name, list] of Object.entries(scenarios)) {
   try {
     await page.goto(EPISODE, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForTimeout(4000);
-    const play = page.getByRole('button', { name: 'Play episode' }).first();
-    await play.click({ timeout: 15000 });
-    const samples = [];
-    for (let i = 0; i < 4; i++) {
-      await page.waitForTimeout(3000);
-      samples.push(await page.evaluate(readState));
-    }
+    const sample = async (label, n) => {
+      const out = [];
+      for (let i = 0; i < n; i++) { await page.waitForTimeout(3000); out.push(await page.evaluate(readState)); }
+      console.log(`  -- ${label}`);
+      out.forEach((st, i) => console.log(`    +${(i + 1) * 3}s audio=${JSON.stringify(st.audio)} ui=[${st.uiTimes}]`));
+    };
     console.log(`\n=== ${name} (${list.join(', ') || 'no scripts'}) ===`);
-    samples.forEach((s, i) => console.log(`  +${(i + 1) * 3}s audio=${JSON.stringify(s.audio)} ui=[${s.uiTimes}] ${s.path}`));
+    await page.getByRole('button', { name: 'Play episode' }).first().click({ timeout: 15000 });
+    await sample('first play', 3);
+    // Like reopening the app: reload the page, then press play again.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(5000);
+    console.log(`  -- after reload (before play): ${JSON.stringify(await page.evaluate(readState))}`);
+    const buttons = await page.evaluate(() => Array.from(document.querySelectorAll('button')).map(b => (b.getAttribute('aria-label') || b.textContent || '').trim()).filter(Boolean).slice(0, 15).join(' | '));
+    console.log(`  buttons: ${buttons}`);
+    const again = page.getByRole('button', { name: /^(Play episode|Play|Resume)$/ }).first();
+    await again.click({ timeout: 15000 });
+    await sample('second play', 4);
     console.log(`  messages: ${msgs.slice(-6).join(' | ')}`);
   } catch (e) {
     console.log(`\n=== ${name} FAILED: ${e.message.split('\n')[0]}`);
